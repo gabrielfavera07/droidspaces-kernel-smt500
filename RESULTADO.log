@@ -1,0 +1,40 @@
+	help
+	  May be selected by an architecture if it supports place-relative
+	  32-bit relocations, both in the toolchain and in the module loader,
+	  in which case relative references can be used in special sections
+	  for PCI fixup, initcalls etc which are only half the size on 64 bit
+	  architectures, and don't require runtime relocation on relocatable
+	  kernels.
+
+### FIX task_struct: SYSVIPC insere sysvsem/sysvshm no MEIO -> desloca cred/comm/nsproxy que os modulos stock acessam.
+### Move pro FIM (antes de thread) -> offsets batem com o stock, mantendo SYSVIPC pro IPC_NS:
+OK: bloco SYSVIPC movido para antes de thread_struct
+--- bloco movido ---
+#ifdef CONFIG_SYSVIPC
+	struct sysv_sem			sysvsem;
+	struct sysv_shm			sysvshm;
+#endif
+### FIX struct module: CFI adiciona cfi_check ANTES de init -> kernel CFI-off le mod->init no offset errado -> init vira no-op -> drivers nao registram.
+### Mantem cfi_check no struct (padding) pra casar com os modulos CFI:
+OK: cfi_check agora sempre presente no struct module (ABI match com modulos CFI)
+--- trecho aplicado ---
+#ifdef CONFIG_CFI_CLANG
+	cfi_check_fn cfi_check;
+#else
+	void *cfi_check;	/* ABI padding: casa com modulos compilados com CFI */
+#endif
+gzip: /home/runner/work/droidspaces-kernel-smt500/droidspaces-kernel-smt500/stock-config.gz: No such file or directory
+config (PREL32 DEVE estar 'is not set'):
+CONFIG_IPC_NS=y
+CONFIG_PID_NS=y
+### OK: PREL32 DESLIGADO (struct 16 bytes) -> segue build
+### build Image.gz
+Image.gz exit=2
+../include/linux/filter.h:551:2: error: unknown type name 'compat_uptr_t'; did you mean 'compat_time_t'?
+  AR      arch/arm64/kernel/built-in.a
+make[1]: Leaving directory '/home/runner/work/droidspaces-kernel-smt500/droidspaces-kernel-smt500/kernel/out'
+make: *** [Makefile:153: sub-make] Error 2
+### kernel.release:
+4.19.325-cip131-st15-g2e673e4df899
+### __cfi_slowpath exportado? (deve aparecer)
+(Module.symvers nao tem - mas MODVERSIONS off, ok se compilou)
